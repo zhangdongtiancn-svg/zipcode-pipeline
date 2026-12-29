@@ -1,7 +1,7 @@
 """処理を順に実行してログに残す。失敗したらそこで止め、終了コード1を返す。
 
 python run_all.py          取込から突合まで
-python run_all.py 2612     12月分の差分を適用
+python run_all.py 2612     12月分の差分を適用し、CP932のCSVを出力
 """
 import logging
 import subprocess
@@ -49,6 +49,6 @@ if __name__ == "__main__":
         ],
     )
     if len(sys.argv) > 1:
-        run_steps([["master.py", "apply", sys.argv[1]]])
+        run_steps([["master.py", "apply", sys.argv[1]], ["export_cp932.py"]])
     else:
         run_steps(FULL_STEPS)
