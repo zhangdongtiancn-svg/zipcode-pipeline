@@ -7,8 +7,11 @@ DB_PATH = "data/zipcode.db"
 COLUMN_COUNT = 15
 
 
-def load_csv(csv_path, encoding, table, db_path=DB_PATH):
-    """CSVを原文のまま取り込む。毎回作り直すので、再実行しても結果は同じ。"""
+def load_csv(csv_path, encoding, table, db_path=DB_PATH, allow_empty=False):
+    """CSVを原文のまま取り込む。毎回作り直すので、再実行しても結果は同じ。
+
+    差分ファイルは0件の月もありうるので、allow_empty=True で0件を許す。
+    """
     con = sqlite3.connect(db_path)
     con.execute(f"DROP TABLE IF EXISTS {table}")
     con.execute(f"""
@@ -55,6 +58,6 @@ def load_csv(csv_path, encoding, table, db_path=DB_PATH):
     print("件数:", total)
     print("15列でない行:", bad)
     print("登録件数:", loaded)
-    if total == 0 or bad or loaded != total:
+    if (total == 0 and not allow_empty) or bad or loaded != total:
         print("取込件数に異常があります")
         sys.exit(1)

@@ -1,3 +1,4 @@
+"""突合: 加工結果と公式UTF-8版を、15項目すべて・双方向で比べる。"""
 import sqlite3
 import sys
 
@@ -11,6 +12,7 @@ def count_rows(con, table):
 
 
 def count_diff(con, left, right):
+    """leftにあってrightにない行の数を返す。"""
     sql = f"""
         SELECT COUNT(*) FROM (
             SELECT {COLUMNS} FROM {left}
@@ -21,20 +23,29 @@ def count_diff(con, left, right):
     return con.execute(sql).fetchone()[0]
 
 
-con = sqlite3.connect("data/zipcode.db")
-ours = count_rows(con, "ken_all_clean")
-official = count_rows(con, "utf_ken_all")
-only_ours = count_diff(con, "ken_all_clean", "utf_ken_all")
-only_official = count_diff(con, "utf_ken_all", "ken_all_clean")
-before = count_diff(con, "ken_all_merged", "utf_ken_all")
-con.close()
+def is_same(con, ours, official):
+    """2つのテーブルを比べて件数を表示し、完全に一致すればTrueを返す。"""
+    ours_count = count_rows(con, ours)
+    official_count = count_rows(con, official)
+    only_ours = count_diff(con, ours, official)
+    only_official = count_diff(con, official, ours)
+    print("加工結果:", ours_count, "公式:", official_count)
+    print("加工結果だけにある行:", only_ours)
+    print("公式だけにある行:", only_official)
+    return ours_count == official_count and only_ours == 0 and only_official == 0
 
-print("加工結果:", ours, "公式:", official)
-print("加工結果だけにある行:", only_ours)
-print("公式だけにある行:", only_official)
-print("参考・変換前の不一致:", before)
 
-if ours != official or only_ours or only_official:
-    print("不一致があります")
-    sys.exit(1)
-print("完全に一致しました")
+def main():
+    con = sqlite3.connect("data/zipcode.db")
+    same = is_same(con, "ken_all_clean", "utf_ken_all")
+    # 変換前とも比べ、突合処理が不一致を検出できることを確かめる
+    print("参考・変換前の不一致:", count_diff(con, "ken_all_merged", "utf_ken_all"))
+    con.close()
+    if not same:
+        print("不一致があります")
+        sys.exit(1)
+    print("完全に一致しました")
+
+
+if __name__ == "__main__":
+    main()
