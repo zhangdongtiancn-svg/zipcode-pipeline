@@ -12,12 +12,16 @@ def count_rows(con, table):
 
 
 def count_diff(con, left, right):
-    """leftにあってrightにない行の数を返す。"""
+    """leftの行のうち、rightにないか、重複の回数が違うものの種類数を返す。
+
+    EXCEPTは重複した行を1行にまとめるため、行だけを比べると
+    「A,A,B」と「A,B,B」を一致と誤判定する。回数も一緒に比べて防ぐ。
+    """
     sql = f"""
         SELECT COUNT(*) FROM (
-            SELECT {COLUMNS} FROM {left}
+            SELECT {COLUMNS}, COUNT(*) FROM {left} GROUP BY {COLUMNS}
             EXCEPT
-            SELECT {COLUMNS} FROM {right}
+            SELECT {COLUMNS}, COUNT(*) FROM {right} GROUP BY {COLUMNS}
         )
     """
     return con.execute(sql).fetchone()[0]
@@ -30,8 +34,8 @@ def is_same(con, ours, official):
     only_ours = count_diff(con, ours, official)
     only_official = count_diff(con, official, ours)
     print("加工結果:", ours_count, "公式:", official_count)
-    print("加工結果だけにある行:", only_ours)
-    print("公式だけにある行:", only_official)
+    print("加工結果側の不一致:", only_ours)
+    print("公式側の不一致:", only_official)
     return ours_count == official_count and only_ours == 0 and only_official == 0
 
 

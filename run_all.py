@@ -23,8 +23,11 @@ def run_steps(steps):
     for step in steps:
         name = " ".join(step)
         start = time.perf_counter()
+        # -X utf8: Python 3.14以前のWindowsでも、子プロセスの出力をUTF-8にそろえる
         result = subprocess.run(
-            [sys.executable, *step], capture_output=True, encoding="utf-8"
+            [sys.executable, "-X", "utf8", *step],
+            capture_output=True,
+            encoding="utf-8",
         )
         seconds = time.perf_counter() - start
         for line in result.stdout.splitlines():
